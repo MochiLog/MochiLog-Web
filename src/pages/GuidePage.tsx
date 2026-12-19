@@ -1,11 +1,10 @@
-import { guideContent } from "../guideContent";
 import { useLocaleContext } from "../i18n";
-import { copy, APP_STORE } from "../content";
+import { APP_STORE } from "../content";
 
 export function GuidePage() {
-  const { locale } = useLocaleContext();
-  const t = copy[locale];
-  const guide = guideContent[locale];
+  const {
+    t: { copy: t, guide },
+  } = useLocaleContext();
   return (
     <article>
       <p className="eyebrow">{t.howKicker}</p>

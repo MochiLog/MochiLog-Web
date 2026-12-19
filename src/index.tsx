@@ -7,22 +7,19 @@ import { GuidePage } from "./pages/GuidePage";
 import { PrivacyPolicy } from "./pages/PrivacyPolicy";
 import { TermsOfService } from "./pages/TermsOfService";
 import { SupportPage } from "./pages/SupportPage";
-import { copy, SITE_URL } from "./content";
+import { SITE_URL } from "./content";
 import { locales, translations, type Locale } from "./i18n";
 import { mirrorCatalog } from "./catalog";
 
-function normalizeLocale(tag: string, allowSubtags = false): Locale | undefined {
-  const [language, ...subtags] = tag.toLowerCase().split("-");
-  if (language === "ja" || language === "en") {
-    return allowSubtags || subtags.length === 0 ? language : undefined;
+function normalizeLocale(tag: string): Locale | undefined {
+  const [language, ...subtags] = tag.trim().toLowerCase().split("-");
+  if (language === "zh") {
+    return subtags.some((part) => ["hant", "tw", "hk", "mo"].includes(part))
+      ? "zh-Hant"
+      : "zh-Hans";
   }
-  if (language !== "zh") return;
-  const traditional = subtags.some((part) => ["hant", "tw", "hk", "mo"].includes(part));
-  if (!allowSubtags && subtags.length > 0) {
-    if (subtags.length !== 1 || (!traditional && !["hans", "cn", "sg"].includes(subtags[0])))
-      return;
-  }
-  return traditional ? "zh-Hant" : "zh-Hans";
+  if (language === "pt") return "pt-BR";
+  return locales.find((locale) => locale === language);
 }
 
 export function requestLocale(url: URL, acceptLanguage = ""): Locale {
@@ -34,7 +31,7 @@ export function requestLocale(url: URL, acceptLanguage = ""): Locale {
       const [tag, ...params] = entry.trim().toLowerCase().split(";");
       const q = params.find((p) => p.trim().startsWith("q="));
       return {
-        locale: normalizeLocale(tag.trim(), true),
+        locale: normalizeLocale(tag),
         weight: q ? Number(q.trim().slice(2)) : 1,
         index,
       };
@@ -44,91 +41,48 @@ export function requestLocale(url: URL, acceptLanguage = ""): Locale {
   return preferred.find((v) => v.locale)?.locale ?? "ja";
 }
 
-const pages: {
+type Page = {
   path: string;
   component: ComponentType;
-  title: Record<Locale, string>;
-  description: Record<Locale, string>;
-}[] = [
+  metadata: (t: (typeof translations)[Locale]) => { title: string; description: string };
+};
+const pages: Page[] = [
   {
     path: "/",
     component: LandingPage,
-    title: {
-      ja: `MochiLog — ${copy.ja.title}`,
-      en: `MochiLog — ${copy.en.title}`,
-      "zh-Hans": `MochiLog — ${copy["zh-Hans"].title}`,
-      "zh-Hant": `MochiLog — ${copy["zh-Hant"].title}`,
-    },
-    description: {
-      ja: copy.ja.description,
-      en: copy.en.description,
-      "zh-Hans": copy["zh-Hans"].description,
-      "zh-Hant": copy["zh-Hant"].description,
-    },
+    metadata: ({ copy }) => ({ title: `MochiLog — ${copy.title}`, description: copy.description }),
   },
   {
     path: "/guide",
     component: GuidePage,
-    title: {
-      ja: "使い方・ログの読み方 — MochiLog",
-      en: "Getting started & understanding your logs — MochiLog",
-      "zh-Hans": "入门指南与日志解读 — MochiLog",
-      "zh-Hant": "入門指南與日誌解讀 — MochiLog",
-    },
-    description: {
-      ja: "解析ログの探し方、MochiLogへの取り込み方、容量・サイクル数の読み方を紹介します。",
-      en: "Find an analytics log, import it into MochiLog, and understand capacity and charge cycles.",
-      "zh-Hans": "了解如何查找分析日志、导入 MochiLog，以及如何解读电池容量和循环次数。",
-      "zh-Hant": "瞭解如何尋找分析日誌、匯入 MochiLog，以及如何解讀電池容量和循環次數。",
-    },
+    metadata: ({ meta }) => ({
+      title: `${meta.guide} — MochiLog`,
+      description: meta.guideDescription,
+    }),
   },
   {
     path: "/privacy",
     component: PrivacyPolicy,
-    title: {
-      ja: "プライバシーポリシー — MochiLog",
-      en: "Privacy Policy — MochiLog",
-      "zh-Hans": "隐私政策 — MochiLog",
-      "zh-Hant": "隱私權政策 — MochiLog",
-    },
-    description: {
-      ja: "端末内での解析、任意のiCloud同期、Apple Watchへの転送と共有について。",
-      en: "On-device analysis, optional iCloud sync, Apple Watch transfers, and sharing.",
-      "zh-Hans": "了解设备上的日志分析与存储、可选的 iCloud 同步、Apple Watch 传输和数据共享。",
-      "zh-Hant": "瞭解裝置上的日誌分析與儲存、選用的 iCloud 同步、Apple Watch 傳輸與資料共享。",
-    },
+    metadata: ({ common, meta }) => ({
+      title: `${common.privacy} — MochiLog`,
+      description: meta.privacyDescription,
+    }),
   },
   {
     path: "/terms",
     component: TermsOfService,
-    title: {
-      ja: "利用規約 — MochiLog",
-      en: "Terms of Service — MochiLog",
-      "zh-Hans": "使用条款 — MochiLog",
-      "zh-Hant": "使用條款 — MochiLog",
-    },
-    description: {
-      ja: "MochiLogの利用条件と免責事項。",
-      en: "Terms and conditions for using MochiLog.",
-      "zh-Hans": "MochiLog 的使用条件与免责声明。",
-      "zh-Hant": "MochiLog 的使用條件與免責聲明。",
-    },
+    metadata: ({ common, meta }) => ({
+      title: `${common.terms} — MochiLog`,
+      description: meta.termsDescription,
+    }),
   },
   {
     path: "/support",
     component: SupportPage,
-    title: {
-      ja: "サポート — MochiLog",
-      en: "Support — MochiLog",
-      "zh-Hans": "支持 — MochiLog",
-      "zh-Hant": "支援 — MochiLog",
-    },
-    description: {
-      ja: "MochiLogのよくある質問、お問い合わせと不具合報告の案内。",
-      en: "MochiLog help, contact information, and reporting a problem.",
-      "zh-Hans": "查看 MochiLog 使用帮助、联系方式和问题反馈指南。",
-      "zh-Hant": "查看 MochiLog 使用說明、聯絡方式與問題回報指南。",
-    },
+    metadata: ({ common, meta }) => ({
+      title: `${common.support} — MochiLog`,
+      description: meta.supportDescription,
+    }),
   },
 ];
 
@@ -151,8 +105,7 @@ for (const page of pages)
         renderToStaticMarkup(
           <Layout
             locale={locale}
-            title={page.title[locale]}
-            description={page.description[locale]}
+            {...page.metadata(translations[locale])}
             path={page.path}
             noIndex={new URL(c.req.url).hostname !== new URL(SITE_URL).hostname}
           >
@@ -165,16 +118,14 @@ app.get("/sitemap.xml", (c) => {
   const urls = pages
     .map(({ path }) => {
       const base = SITE_URL + path;
-      const alternates =
-        locales
-          .map(
-            (lang) =>
-              `<xhtml:link rel="alternate" hreflang="${lang}" href="${base}?lang=${lang}"/>`,
-          )
-          .join("") + `<xhtml:link rel="alternate" hreflang="x-default" href="${base}"/>`;
-      return locales
-        .map((lang) => `<url><loc>${base}?lang=${lang}</loc>${alternates}</url>`)
+      const variants = [
+        ...locales.map((lang) => ({ lang, href: `${base}?lang=${lang}` })),
+        { lang: "x-default", href: base },
+      ];
+      const alternates = variants
+        .map(({ lang, href }) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${href}"/>`)
         .join("");
+      return variants.map(({ href }) => `<url><loc>${href}</loc>${alternates}</url>`).join("");
     })
     .join("");
   return c.body(

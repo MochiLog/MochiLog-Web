@@ -1,10 +1,24 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+import { translations } from "../src/i18n";
 import { mirrorCatalog } from "../src/catalog";
 
-const languages = ["ja", "en", "zh-Hans", "zh-Hant"] as const;
-const ogLocales = { ja: "ja_JP", en: "en_US", "zh-Hans": "zh_CN", "zh-Hant": "zh_TW" };
+const ogLocales = {
+  ja: "ja_JP",
+  en: "en_US",
+  "zh-Hans": "zh_CN",
+  "zh-Hant": "zh_TW",
+  ko: "ko_KR",
+  es: "es_ES",
+  fr: "fr_FR",
+  de: "de_DE",
+  "pt-BR": "pt_BR",
+  vi: "vi_VN",
+  th: "th_TH",
+  tr: "tr_TR",
+};
+const languages = Object.keys(ogLocales) as (keyof typeof ogLocales)[];
 const paths = ["/", "/guide", "/privacy", "/terms", "/support"];
 const pageHeadings = {
   ja: [
@@ -32,10 +46,103 @@ const pageHeadings = {
     "需要協助",
     "找不到這個頁面",
   ],
+  ko: [
+    "오늘의 배터리",
+    "로그 하나로",
+    "개인정보 처리방침",
+    "이용 약관",
+    "도움이 필요",
+    "페이지를 찾을",
+  ],
+  es: [
+    "Tu batería hoy",
+    "Empieza con un registro",
+    "Política de privacidad",
+    "Condiciones de uso",
+    "Necesitas ayuda",
+    "No se ha encontrado",
+  ],
+  fr: [
+    "Votre batterie",
+    "Un premier journal",
+    "Politique de confidentialité",
+    "Conditions d’utilisation",
+    "Besoin d’aide",
+    "Page introuvable",
+  ],
+  de: [
+    "Ihre Batterie",
+    "Mit dem ersten Protokoll",
+    "Datenschutzerklärung",
+    "Nutzungsbedingungen",
+    "Wie können wir helfen",
+    "Seite nicht gefunden",
+  ],
+  "pt-BR": [
+    "Sua bateria",
+    "Comece com um",
+    "Política de Privacidade",
+    "Termos de Uso",
+    "Precisa de ajuda",
+    "Página não encontrada",
+  ],
+  vi: [
+    "Pin hôm nay",
+    "Bắt đầu với",
+    "Chính sách quyền riêng tư",
+    "Điều khoản sử dụng",
+    "Bạn cần trợ giúp",
+    "Không tìm thấy trang",
+  ],
+  th: [
+    "แบตเตอรี่วันนี้",
+    "เริ่มจาก",
+    "นโยบายความเป็นส่วนตัว",
+    "ข้อกำหนดการใช้งาน",
+    "ต้องการความช่วยเหลือ",
+    "ไม่พบหน้านี้",
+  ],
+  tr: [
+    "Bugün piliniz",
+    "İlk günlük",
+    "Gizlilik Politikası",
+    "Kullanım Koşulları",
+    "Yardıma mı ihtiyacınız var",
+    "Sayfa bulunamadı",
+  ],
 };
 const site = "https://mochilog.ryuya-dev.net";
 const catalogPath = "/device-catalog/catalog.signed.json";
 const cacheControl = "public, max-age=300, stale-while-revalidate=3600";
+
+// 配列内も含めて翻訳項目を照合し、未入力や英文のコピーを検出する。
+function textFields(value: unknown, path = ""): Record<string, string> {
+  if (typeof value === "string") return { [path]: value.trim() };
+  if (!value || typeof value !== "object") return {};
+  const fields: Record<string, string> = {};
+  for (const [key, item] of Object.entries(value)) {
+    Object.assign(fields, textFields(item, path + "." + key));
+  }
+  return fields;
+}
+
+test("every locale has complete and translated page content", () => {
+  const english = textFields(translations.en);
+  for (const lang of languages) {
+    const fields = textFields(translations[lang]);
+    expect(Object.keys(fields).sort(), lang).toEqual(Object.keys(english).sort());
+    expect(
+      Object.keys(fields).filter((key) => !fields[key]),
+      lang,
+    ).toEqual([]);
+    if (lang === "en") continue;
+    // 同じ綴りの短い単語やアイコン名は比較から除く。
+    expect(
+      Object.keys(fields).filter((key) => fields[key].length >= 12 && fields[key] === english[key]),
+      lang,
+    ).toEqual([]);
+  }
+});
 
 for (const lang of languages) {
   for (const width of [320, 390, 760, 761, 768, 1024, 1440]) {
@@ -64,6 +171,25 @@ for (const lang of languages) {
           ogLocales[lang],
         );
         if (width === 320) {
+          await expect(page).toHaveTitle(/MochiLog/);
+          await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /\S/);
+          await expect(page.locator('script:not([type="application/ld+json"])')).toHaveCount(0);
+          if (path === "/guide") {
+            await expect(page.locator("main section")).toHaveCount(7);
+            await expect(page.locator("main section p")).toHaveCount(18);
+            await expect(page.locator("main")).toContainText("RPPairing");
+          }
+          if (path === "/terms" || path === "/privacy") {
+            await expect(page.locator(".policy-section")).toHaveCount(6);
+            if (path === "/terms") {
+              await expect(page.locator(".policy-footer")).toContainText(
+                lang === "ja" ? "2026年10月9日" : "2026-10-09",
+              );
+            }
+            await expect(page.locator(".policy-page")).toContainText(
+              "support@mochilog.ryuya-dev.net",
+            );
+          }
           await expect(page.locator("h1")).toContainText(pageHeadings[lang][index]);
           const base = site + path;
           expect(
@@ -78,7 +204,12 @@ for (const lang of languages) {
           ]);
           if (path === "/privacy") {
             for (const term of [
+              "4.1.0",
               "4.3.0",
+              "CloudKit",
+              "Tailscale",
+              "StoreKit",
+              "500",
               "1.0.11",
               "ZIP",
               "iCloud",
@@ -91,25 +222,43 @@ for (const lang of languages) {
             }
           }
         }
-        if (path === "/") {
-          if (width <= 760) await page.locator(".mobile-menu > summary").click();
-          const switcher = page.locator(".locale-nav:visible");
-          await expect(switcher.locator('a[aria-current="true"]')).toHaveAttribute("lang", lang);
-          expect(
-            await switcher.locator("a").evaluateAll((links) =>
-              links.map((link) => {
-                const rect = link.getBoundingClientRect();
-                return [
-                  link.getAttribute("lang"),
-                  rect.left >= 0 && rect.right <= innerWidth && rect.width > 0,
-                ];
-              }),
-            ),
-          ).toEqual(languages.map((code) => [code, true]));
-          expect(
-            await page.evaluate(() => document.documentElement.scrollWidth),
-          ).toBeLessThanOrEqual(width);
-        }
+        const switcher = page.locator("details.lang-menu");
+        const summary = switcher.locator("summary");
+        const current = switcher.locator('a[aria-current="page"]');
+        await expect(current).toHaveAttribute("lang", lang);
+        await expect(summary).toHaveText((await current.textContent()) ?? "");
+        await expect(summary).toHaveAttribute("aria-label", /\S/);
+        expect(
+          await summary.evaluate((element) => {
+            const text = document.createRange();
+            text.selectNodeContents(element);
+            return text.getClientRects().length;
+          }),
+        ).toBe(1);
+        await expect(switcher.locator("nav")).toBeHidden();
+        await summary.click();
+        await expect(switcher.locator("nav")).toBeVisible();
+        expect(
+          await switcher.locator("a").evaluateAll((links) =>
+            links.map((link) => {
+              const rect = link.getBoundingClientRect();
+              const url = new URL((link as HTMLAnchorElement).href);
+              return [
+                link.getAttribute("lang"),
+                link.getAttribute("hreflang"),
+                url.pathname,
+                url.searchParams.get("lang"),
+                link.getAttribute("aria-label") === link.textContent,
+                rect.left >= 0 && rect.right <= innerWidth && rect.width > 0,
+              ];
+            }),
+          ),
+        ).toEqual(languages.map((code) => [code, code, path, code, true, true]));
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+          width,
+        );
+        await summary.click();
+        await expect(switcher.locator("nav")).toBeHidden();
       }
       await context.close();
     });
@@ -130,7 +279,8 @@ test("sample controls and FAQ work without hydration", async ({ page }) => {
   const faq = page.locator(".faq-list details").first();
   await faq.locator("summary").click();
   await expect(faq.locator("p")).toBeVisible();
-  await page.locator(".desktop-language a[lang=en]").click();
+  await page.locator(".lang-menu summary").click();
+  await page.locator(".lang-menu a[lang=en]").click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
 
@@ -138,16 +288,20 @@ test("mobile menu preserves route when switching languages", async ({ page }) =>
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/guide?lang=ja");
   await page.locator(".mobile-menu > summary").click();
-  await page.locator(".mobile-menu a[lang=en]").click();
+  await page.locator(".lang-menu summary").click();
+  await expect(page.locator(".mobile-menu nav")).toBeHidden();
+  await page.locator(".lang-menu a[lang=en]").click();
   await expect(page).toHaveURL(/\/guide\?lang=en$/);
   await expect(page.locator("h1")).toHaveText("Start with a log. Build a history.");
 });
 
 test("locale negotiation, sitemap, status codes and asset delivery", async ({ request }) => {
   for (const [header, lang] of [
-    ["fr;q=1,en-US;q=.8,ja;q=.4", "en"],
+    ["fr;q=1,en-US;q=.8,ja;q=.4", "fr"],
     ["en;q=0,ja;q=1", "ja"],
-    ["ko", "ja"],
+    ["ko", "ko"],
+    ["it-IT,ru;q=.6", "ja"],
+    ["de;q=0,tr;q=.8,es;q=.8", "tr"],
     ["zh-CN", "zh-Hans"],
     ["zh-TW", "zh-Hant"],
     ["zh-HK", "zh-Hant"],
@@ -166,6 +320,20 @@ test("locale negotiation, sitemap, status codes and asset delivery", async ({ re
     });
     expect(await r.text()).toContain(`<html lang="${lang}">`);
     expect(r.headers().vary).toContain("Accept-Language");
+  }
+  for (const code of languages) {
+    const region = ogLocales[code].replace("_", "-");
+    const tags = [code, region, ...(code === "pt-BR" ? ["pt", "pt-PT", "PT-ao"] : [])];
+    for (const tag of tags) {
+      for (const explicit of [true, false]) {
+        const r = await request.get("/support" + (explicit ? "?lang=" + tag : "?lang=unknown"), {
+          headers: {
+            "Accept-Language": explicit ? (code === "ja" ? "en" : "ja") : `it,${tag};q=.8,ja;q=.2`,
+          },
+        });
+        expect(await r.text()).toContain(`<html lang="${code}">`);
+      }
+    }
   }
   const forced = await request.get("/?lang=ja", {
     headers: { "Accept-Language": "en" },
@@ -194,14 +362,14 @@ test("locale negotiation, sitemap, status codes and asset delivery", async ({ re
   const sitemap = await request.get("/sitemap.xml");
   expect(sitemap.status()).toBe(200);
   const xml = await sitemap.text();
-  expect(xml.match(/<loc>/g)).toHaveLength(20);
+  expect(xml.match(/<loc>/g)).toHaveLength(paths.length * (languages.length + 1));
   const urls = xml.match(/<url>.*?<\/url>/gs) ?? [];
-  expect(urls).toHaveLength(20);
+  expect(urls).toHaveLength(paths.length * (languages.length + 1));
   for (const path of paths) {
     const base = site + path;
-    for (const lang of languages) {
-      const url = urls.find((entry) => entry.includes(`<loc>${base}?lang=${lang}</loc>`));
-      expect(url?.match(/<xhtml:link /g)).toHaveLength(5);
+    for (const href of [base, ...languages.map((lang) => base + "?lang=" + lang)]) {
+      const url = urls.find((entry) => entry.includes(`<loc>${href}</loc>`));
+      expect(url?.match(/<xhtml:link /g)).toHaveLength(languages.length + 1);
       for (const code of languages)
         expect(url).toContain(`hreflang="${code}" href="${base}?lang=${code}"`);
       expect(url).toContain(`hreflang="x-default" href="${base}"`);
@@ -231,7 +399,7 @@ for (const lang of languages) {
   for (const colorScheme of ["light", "dark"] as const) {
     test(`${lang}: accessibility in ${colorScheme} mode`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
-      for (const width of [1280, 320]) {
+      for (const width of [1440, 320]) {
         await page.setViewportSize({ width, height: 900 });
         for (const path of [...paths, "/missing"]) {
           await page.goto(`${path}?lang=${lang}`);
@@ -249,6 +417,12 @@ for (const lang of languages) {
               ),
           ).toEqual([]);
         }
+        await page.locator(".lang-menu summary").click();
+        const openMenu = await new AxeBuilder({ page })
+          .include(".site-header")
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze();
+        expect(openMenu.violations).toEqual([]);
       }
       await page.goto(`/guide?lang=${lang}`);
       await page.locator(".mobile-menu > summary").click();
@@ -261,17 +435,36 @@ for (const lang of languages) {
   }
 }
 
-test("Chinese language links preserve the route and localize the page", async ({ page }) => {
-  await page.goto("/guide?lang=en");
-  await page.locator('.desktop-language a[lang="zh-Hans"]').click();
-  await expect(page).toHaveURL(/\/guide\?lang=zh-Hans$/);
-  await expect(page.locator("h1")).toContainText("记录电池变化");
-  await page.setViewportSize({ width: 320, height: 844 });
-  await page.locator(".mobile-menu > summary").click();
-  await page.locator('.mobile-menu a[lang="zh-Hant"]').click();
-  await expect(page).toHaveURL(/\/guide\?lang=zh-Hant$/);
-  await expect(page.locator("h1")).toContainText("記下電池的變化");
-});
+for (const width of [320, 1440]) {
+  test(`language menu switches every locale with the keyboard at ${width}px`, async ({
+    browser,
+    baseURL,
+  }) => {
+    const page = await browser.newPage({
+      javaScriptEnabled: false,
+      viewport: { width, height: 480 },
+      baseURL,
+    });
+    await page.goto("/guide?lang=tr");
+    const summary = page.locator(".lang-menu summary");
+    for (const [index, lang] of languages.entries()) {
+      await summary.focus();
+      await page.keyboard.press("Enter");
+      await expect(page.locator(".lang-menu nav")).toBeVisible();
+      await page.keyboard.press("Space");
+      await expect(page.locator(".lang-menu nav")).toBeHidden();
+      await page.keyboard.press("Space");
+      for (let i = 0; i <= index; i++) await page.keyboard.press("Tab");
+      const target = page.locator(`.lang-menu a[lang="${lang}"]`);
+      await expect(target).toBeFocused();
+      await expect(target).toBeInViewport();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(`/guide?lang=${lang}`);
+      await expect(page.locator("h1")).toContainText(pageHeadings[lang][1]);
+    }
+    await page.close();
+  });
+}
 
 test("catalog GET and HEAD serve JSON or an uncached upstream error", async ({ request }) => {
   for (const method of ["GET", "HEAD"]) {

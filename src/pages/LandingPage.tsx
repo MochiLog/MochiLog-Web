@@ -1,10 +1,13 @@
-import { useLocaleContext } from "../i18n";
-import { APP_STORE, TESTFLIGHT, copy } from "../content";
+import { useLocaleContext, languageNames } from "../i18n";
+import { APP_STORE, TESTFLIGHT, APP_LANGUAGES } from "../content";
 import { Icon } from "../components/Icon";
 
 function BatteryPreview() {
-  const { locale } = useLocaleContext();
-  const t = copy[locale];
+  const {
+    locale,
+    t: { copy: t },
+  } = useLocaleContext();
+  const capacity = (3048).toLocaleString(locale);
   return (
     <figure className="preview" aria-label={t.preview}>
       <div className="preview-top">
@@ -92,8 +95,8 @@ function BatteryPreview() {
           <div>
             <span>{t.capacity}</span>
             <strong>
-              <span className="period-six">3,048</span>
-              <span className="period-year">3,048</span> <small>mAh</small>
+              <span className="period-six">{capacity}</span>
+              <span className="period-year">{capacity}</span> <small>mAh</small>
             </strong>
           </div>
         </div>
@@ -107,8 +110,10 @@ function BatteryPreview() {
 }
 
 export const LandingPage = () => {
-  const { locale } = useLocaleContext();
-  const t = copy[locale];
+  const {
+    locale,
+    t: { copy: t },
+  } = useLocaleContext();
   return (
     <>
       <section className="hero wrap">
@@ -140,7 +145,7 @@ export const LandingPage = () => {
           <p className="hero-meta">
             {t.free}
             <span aria-hidden="true"> · </span>
-            {t.platforms}
+            iPhone / iPad / Apple Watch
           </p>
         </div>
         <div className="hero-visual">
@@ -268,10 +273,17 @@ export const LandingPage = () => {
       </section>
       <section className="wrap next-section">
         <div>
-          <p className="eyebrow">{t.nextKicker}</p>
+          <p className="eyebrow">MochiLog 4.0.0</p>
           <h2>{t.nextTitle}</h2>
           <p>{t.nextText}</p>
-          <p className="language-list">{t.languages}</p>
+          <p className="language-list">
+            {APP_LANGUAGES.map((lang, i) => (
+              <span key={lang} lang={lang}>
+                {i > 0 && " / "}
+                {languageNames[lang].name}
+              </span>
+            ))}
+          </p>
         </div>
         <div className="next-action">
           <a className="button secondary" href={TESTFLIGHT}>

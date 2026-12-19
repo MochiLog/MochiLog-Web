@@ -13,7 +13,7 @@ export default defineConfig({
   webServer: process.env.TEST_BASE_URL
     ? undefined
     : {
-        command: "pnpm dev --port 5173",
+        command: "./node_modules/.bin/vite --mode test --host 127.0.0.1 --port 5173",
         url: "http://127.0.0.1:5173",
         reuseExistingServer: !process.env.CI,
       },

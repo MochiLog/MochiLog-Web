@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { LocaleContext, locales, languageNames, translations, type Locale } from "../i18n";
-import { APP_STORE, SITE_URL, copy } from "../content";
+import { APP_STORE, SITE_URL } from "../content";
 
 export function Layout({
   children,
@@ -17,7 +17,7 @@ export function Layout({
   path?: string;
   noIndex?: boolean;
 }) {
-  const t = copy[locale];
+  const t = translations[locale].copy;
   const common = translations[locale].common;
   const canonical = `${SITE_URL}${path}?lang=${locale}`;
   const nav = (
@@ -31,22 +31,7 @@ export function Layout({
       </a>
     </>
   );
-  const language = (
-    <div className="locale-nav" role="group" aria-label={common.language}>
-      {locales.map((lang) => (
-        <a
-          key={lang}
-          href={`${path}?lang=${lang}`}
-          lang={lang}
-          hrefLang={lang}
-          aria-label={languageNames[lang].name}
-          aria-current={locale === lang ? "true" : undefined}
-        >
-          {languageNames[lang].label}
-        </a>
-      ))}
-    </div>
-  );
+  const current = languageNames[locale].name;
   return (
     <LocaleContext.Provider value={{ locale, t: translations[locale] }}>
       <html lang={locale}>
@@ -112,16 +97,28 @@ export function Layout({
               <nav className="desktop-nav" aria-label={common.mainNav}>
                 {nav}
               </nav>
-              <div className="desktop-language">{language}</div>
-              <details className="mobile-menu">
-                <summary>
-                  {t.menu}
-                  <span aria-hidden="true">＋</span>
-                </summary>
-                <nav aria-label={common.mobileNav}>
-                  {nav}
-                  {language}
+              <details className="lang-menu" name="header">
+                <summary aria-label={`${common.language} · ${current}`}>{current}</summary>
+                <nav aria-label={common.language}>
+                  {locales.map((lang) => (
+                    <a
+                      key={lang}
+                      href={`?lang=${lang}`}
+                      lang={lang}
+                      hrefLang={lang}
+                      aria-label={languageNames[lang].name}
+                      aria-current={locale === lang ? "page" : undefined}
+                    >
+                      {languageNames[lang].name}
+                    </a>
+                  ))}
                 </nav>
+              </details>
+              <details className="mobile-menu" name="header">
+                <summary aria-label={t.menu}>
+                  <span aria-hidden="true">☰</span>
+                </summary>
+                <nav aria-label={common.mobileNav}>{nav}</nav>
               </details>
             </div>
           </header>

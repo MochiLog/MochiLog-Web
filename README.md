@@ -16,7 +16,7 @@ iPhone・iPadのバッテリー記録を始めたい方へ、解析ログの取�
 | [プライバシーポリシー](https://mochilog.ryuya-dev.net/privacy?lang=ja) | 記録、同期、転送などのデータの扱い |
 | [利用規約](https://mochilog.ryuya-dev.net/terms?lang=ja) | サービスの利用条件 |
 
-サイトは日本語・英語に対応しています。ページ内の言語切り替えを利用してください。スマートフォン、タブレット、PCで閲覧できます。
+ページ上部の言語名を選ぶと、同じページを別の言語で表示できます。スマートフォン、タブレット、PCで閲覧できます。
 
 履歴プレビューは説明用のサンプルです。実際の解析ログの取り込みや記録はMochiLogアプリで行います。
 
@@ -32,7 +32,7 @@ iPhone・iPadのバッテリー記録を始めたい方へ、解析ログの取�
 
 The official MochiLog website introduces the app and explains how to import Apple analytics files, read battery capacity and cycle counts, and set up optional companion features.
 
-Visit the [website](https://mochilog.ryuya-dev.net/?lang=en), [user guide](https://mochilog.ryuya-dev.net/guide?lang=en), or [support page](https://mochilog.ryuya-dev.net/support?lang=en). The site supports Japanese and English on phones, tablets and computers. Its battery-history preview uses sample data; import your own analytics files in the MochiLog app. Beta features may differ from the App Store version.
+Visit the [website](https://mochilog.ryuya-dev.net/?lang=en), [user guide](https://mochilog.ryuya-dev.net/guide?lang=en), or [support page](https://mochilog.ryuya-dev.net/support?lang=en). Use the language selector at the top of the page on your phone, tablet or computer. Its battery-history preview uses sample data; import your own analytics files in the MochiLog app. Beta features may differ from the App Store version.
 
 ---
 
