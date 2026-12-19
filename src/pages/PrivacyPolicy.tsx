@@ -1,27 +1,9 @@
-import React from "react";
 import { useLocaleContext } from "../i18n";
 
 export const PrivacyPolicy = () => {
   const { t, locale } = useLocaleContext();
 
-  const sectionTitles =
-    locale === "en"
-      ? [
-          "Data processed",
-          "Optional sync and transfer",
-          "Support requests",
-          "Storage and deletion",
-          "External services and changes",
-          "Contact",
-        ]
-      : [
-          "取り扱うデータ",
-          "任意の同期・転送",
-          "お問い合わせ",
-          "保存と削除",
-          "外部サービスと変更",
-          "連絡先",
-        ];
+  const { sectionTitles } = t.privacy;
 
   return (
     <div className="policy-page animate-fade-in">
@@ -37,7 +19,9 @@ export const PrivacyPolicy = () => {
 
         <section className="policy-section">
           <h2>2. {sectionTitles[1]}</h2>
-          <p>{t.privacy.sections.s2}</p>
+          {t.privacy.sections.s2.map((paragraph, index) => (
+            <p key={index}>{paragraph}</p>
+          ))}
         </section>
 
         <section className="policy-section">
@@ -48,6 +32,7 @@ export const PrivacyPolicy = () => {
         <section className="policy-section">
           <h2>4. {sectionTitles[3]}</h2>
           <p>{t.privacy.sections.s4}</p>
+          <p>{t.privacy.archive}</p>
         </section>
 
         <section className="policy-section">

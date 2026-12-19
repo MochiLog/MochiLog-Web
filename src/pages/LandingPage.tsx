@@ -15,12 +15,10 @@ function BatteryPreview() {
       </div>
       <div className="preview-heading">
         <span>{t.history}</span>
-        <span className="tiny-label">SAMPLE / 2026</span>
+        <span className="tiny-label">{t.sampleLabel} / 2026</span>
       </div>
       <fieldset className="period-picker">
-        <legend className="sr-only">
-          {locale === "ja" ? "サンプルの表示期間" : "Sample period"}
-        </legend>
+        <legend className="sr-only">{t.periodLabel}</legend>
         <input type="radio" name="period" id="six-months" defaultChecked />
         <label htmlFor="six-months">{t.months[0]}</label>
         <input type="radio" name="period" id="one-year" />
@@ -33,16 +31,7 @@ function BatteryPreview() {
           <span className="percent">%</span>
           <span className="health-caption">{t.health}</span>
         </div>
-        <svg
-          className="trend-chart"
-          viewBox="0 0 440 156"
-          role="img"
-          aria-label={
-            locale === "ja"
-              ? "サンプル：期間内の容量の変化を示す折れ線グラフ"
-              : "Sample line chart showing capacity changes over time"
-          }
-        >
+        <svg className="trend-chart" viewBox="0 0 440 156" role="img" aria-label={t.chartLabel}>
           <defs>
             <linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1">
               <stop stopColor="#43ba78" stopOpacity=".24" />
@@ -88,16 +77,16 @@ function BatteryPreview() {
           </g>
         </svg>
         <div className="chart-axis">
-          <span className="period-six">APR</span>
-          <span className="period-year">OCT ’25</span>
-          <span>SEP ’26</span>
+          <span className="period-six">{t.axis[0]}</span>
+          <span className="period-year">{t.axis[1]}</span>
+          <span>{t.axis[2]}</span>
         </div>
         <div className="preview-metrics">
           <div>
             <span>{t.cycles}</span>
             <strong>
               <span className="period-six">248</span>
-              <span className="period-year">248</span> <small>cycles</small>
+              <span className="period-year">248</span> <small>{t.cycleUnit}</small>
             </strong>
           </div>
           <div>
@@ -146,9 +135,7 @@ export const LandingPage = () => {
           </div>
           <p className="hero-meta">
             <a href="https://altstore.ryuya-dev.net/#mochilog">AltStore PAL</a>
-            {locale === "ja"
-              ? "版も配信中です。PAL版はアプリ内課金（寄付）なし。"
-              : " is also available. The PAL version has no in-app donations."}
+            {t.altStore}
           </p>
           <p className="hero-meta">
             {t.free}
@@ -238,7 +225,7 @@ export const LandingPage = () => {
           <div className="mac-preview-device">Mac / Windows</div>
           <div className="mac-preview-link" />
           <div className="mac-preview-device">iPhone / iPad</div>
-          <div className="mac-preview-status">PC 1.0.3</div>
+          <div className="mac-preview-status">PC 1.0.11</div>
         </div>
       </section>
       <section className="privacy-band">
@@ -296,7 +283,7 @@ export const LandingPage = () => {
       </section>
       <section className="wrap section-space faq-section">
         <div>
-          <p className="eyebrow">FAQ</p>
+          <p className="eyebrow">{t.faqLabel}</p>
           <h2>{t.faqTitle}</h2>
         </div>
         <div className="faq-list">

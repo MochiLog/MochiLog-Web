@@ -32,6 +32,15 @@ body {
   line-height: 1.75;
   -webkit-font-smoothing: antialiased;
 }
+body:lang(zh-Hans) {
+  font-family:
+    Inter, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+}
+body:lang(zh-Hant) {
+  font-family:
+    Inter, "Helvetica Neue", Arial, "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC",
+    sans-serif;
+}
 h1,
 h2,
 h3,
@@ -183,6 +192,8 @@ main:focus {
 }
 .locale-nav {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   border: 1px solid var(--border);
   border-radius: 30px;
   padding: 3px;
@@ -190,7 +201,8 @@ main:focus {
   gap: 2px;
 }
 .locale-nav a {
-  padding: 8px 12px;
+  white-space: nowrap;
+  padding: 8px 10px;
   min-height: 36px;
   display: flex;
   align-items: center;
@@ -803,6 +815,7 @@ summary::-webkit-details-marker {
   padding-block: 8px;
 }
 .document-main {
+  overflow-wrap: anywhere;
   padding-block: 70px;
   max-width: 900px;
   min-height: 65vh;
@@ -888,6 +901,12 @@ summary::-webkit-details-marker {
   }
 }
 @media (max-width: 1100px) {
+  .header-inner {
+    gap: 18px;
+  }
+  .desktop-nav {
+    gap: 22px;
+  }
   .wrap {
     width: calc(100% - 64px);
   }

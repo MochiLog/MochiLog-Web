@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { LocaleContext, translations, type Locale } from "../i18n";
+import { LocaleContext, locales, languageNames, translations, type Locale } from "../i18n";
 import { APP_STORE, SITE_URL, copy } from "../content";
 
 export function Layout({
@@ -32,23 +32,19 @@ export function Layout({
     </>
   );
   const language = (
-    <div className="locale-nav" aria-label={locale === "ja" ? "表示言語" : "Language"}>
-      <a
-        href={`${path}?lang=ja`}
-        lang="ja"
-        hrefLang="ja"
-        aria-current={locale === "ja" ? "true" : undefined}
-      >
-        日本語
-      </a>
-      <a
-        href={`${path}?lang=en`}
-        lang="en"
-        hrefLang="en"
-        aria-current={locale === "en" ? "true" : undefined}
-      >
-        EN
-      </a>
+    <div className="locale-nav" role="group" aria-label={common.language}>
+      {locales.map((lang) => (
+        <a
+          key={lang}
+          href={`${path}?lang=${lang}`}
+          lang={lang}
+          hrefLang={lang}
+          aria-label={languageNames[lang].name}
+          aria-current={locale === lang ? "true" : undefined}
+        >
+          {languageNames[lang].label}
+        </a>
+      ))}
     </div>
   );
   return (
@@ -62,8 +58,14 @@ export function Layout({
           <meta name="theme-color" content="#f6f8f3" />
           <meta name="robots" content={noIndex ? "noindex, follow" : "index, follow"} />
           <link rel="canonical" href={canonical} />
-          <link rel="alternate" hrefLang="ja" href={`${SITE_URL}${path}?lang=ja`} />
-          <link rel="alternate" hrefLang="en" href={`${SITE_URL}${path}?lang=en`} />
+          {locales.map((lang) => (
+            <link
+              key={lang}
+              rel="alternate"
+              hrefLang={lang}
+              href={`${SITE_URL}${path}?lang=${lang}`}
+            />
+          ))}
           <link rel="alternate" hrefLang="x-default" href={`${SITE_URL}${path}`} />
           <link rel="icon" type="image/png" href="/app-icon.png" />
           <link rel="apple-touch-icon" href="/app-icon.png" />
@@ -72,7 +74,7 @@ export function Layout({
           <meta property="og:url" content={canonical} />
           <meta property="og:type" content="website" />
           <meta property="og:site_name" content="MochiLog" />
-          <meta property="og:locale" content={locale === "ja" ? "ja_JP" : "en_US"} />
+          <meta property="og:locale" content={languageNames[locale].og} />
           <meta property="og:image" content={`${SITE_URL}/ogp.jpeg`} />
           <meta name="twitter:card" content="summary_large_image" />
           <meta name="twitter:image" content={`${SITE_URL}/ogp.jpeg`} />
@@ -107,10 +109,7 @@ export function Layout({
                   MochiLog<span className="brand-dot">.</span>
                 </span>
               </a>
-              <nav
-                className="desktop-nav"
-                aria-label={locale === "ja" ? "メインナビゲーション" : "Main navigation"}
-              >
+              <nav className="desktop-nav" aria-label={common.mainNav}>
                 {nav}
               </nav>
               <div className="desktop-language">{language}</div>
@@ -119,7 +118,7 @@ export function Layout({
                   {t.menu}
                   <span aria-hidden="true">＋</span>
                 </summary>
-                <nav aria-label={locale === "ja" ? "モバイルナビゲーション" : "Mobile navigation"}>
+                <nav aria-label={common.mobileNav}>
                   {nav}
                   {language}
                 </nav>
@@ -140,7 +139,7 @@ export function Layout({
               </a>
               <p>© {new Date().getFullYear()} MochiLog</p>
             </div>
-            <nav aria-label={locale === "ja" ? "フッター" : "Footer"}>
+            <nav aria-label={common.footer}>
               <a href={`/privacy?lang=${locale}`}>{common.privacy}</a>
               <a href={`/terms?lang=${locale}`}>{common.terms}</a>
               <a href={`/support?lang=${locale}`}>{common.support}</a>
