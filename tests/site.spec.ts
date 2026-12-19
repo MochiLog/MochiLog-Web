@@ -295,12 +295,48 @@ test("mobile menu preserves route when switching languages", async ({ page }) =>
   await expect(page.locator("h1")).toHaveText("Start with a log. Build a history.");
 });
 
+test("locale fallback prefers direct matches, then related languages", async ({ request }) => {
+  for (const [header, lang] of [
+    ["yue-HK", "zh-Hant"],
+    ["yue-CN", "zh-Hans"],
+    ["yue-Hans-HK", "zh-Hans"],
+    ["yue-SG", "zh-Hans"],
+    ["cmn-TW", "zh-Hant"],
+    ["cmn-CN", "zh-Hans"],
+    ["nan-TW", "zh-Hant"],
+    ["wuu", "zh-Hans"],
+    ["ca-ES", "es"],
+    ["gsw-CH", "de"],
+    ["br-FR", "fr"],
+    ["az-AZ", "tr"],
+    ["lo-LA", "th"],
+    ["ryu-JP", "ja"],
+    ["ca-ES,en-US;q=0.5", "en"],
+    ["az-AZ,de-DE;q=0.4", "de"],
+    ["ca-ES,yue;q=.2", "zh-Hant"],
+    ["ca;q=.3,gsw;q=.8,br;q=.8", "de"],
+    ["it-IT", "en"],
+    ["ar-SA", "en"],
+    ["nl-NL,sv-SE;q=0.8", "en"],
+    ["*,ru;q=.5,ca;q=0", "en"],
+    ["", "ja"],
+    ["*", "ja"],
+    [", ;q=.5, * ;q=.8", "ja"],
+    ["it;q=0,ca;q=1.1,fr;q=invalid,es;q=Infinity", "ja"],
+  ]) {
+    const response = await request.get("/", { headers: { "Accept-Language": header } });
+    expect(await response.text(), header).toContain(`<html lang="${lang}">`);
+  }
+  const withoutHeader = await request.get("/");
+  expect(await withoutHeader.text()).toContain('<html lang="ja">');
+});
+
 test("locale negotiation, sitemap, status codes and asset delivery", async ({ request }) => {
   for (const [header, lang] of [
     ["fr;q=1,en-US;q=.8,ja;q=.4", "fr"],
     ["en;q=0,ja;q=1", "ja"],
     ["ko", "ko"],
-    ["it-IT,ru;q=.6", "ja"],
+    ["it-IT,ru;q=.6", "en"],
     ["de;q=0,tr;q=.8,es;q=.8", "tr"],
     ["zh-CN", "zh-Hans"],
     ["zh-TW", "zh-Hant"],
@@ -349,6 +385,9 @@ test("locale negotiation, sitemap, status codes and asset delivery", async ({ re
     ["ZH-tW", "zh-Hant"],
     ["zh-hk", "zh-Hant"],
     ["zh-mo", "zh-Hant"],
+    ["YUE", "zh-Hant"],
+    ["cmn-SG", "zh-Hans"],
+    ["ca-ES", "ja"],
     ["unknown", "ja"],
   ]) {
     const response = await request.get("/guide?lang=" + query, {

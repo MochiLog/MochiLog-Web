@@ -13,7 +13,10 @@ import { mirrorCatalog } from "./catalog";
 
 function normalizeLocale(tag: string): Locale | undefined {
   const [language, ...subtags] = tag.trim().toLowerCase().split("-");
-  if (language === "zh") {
+  if (language === "yue") {
+    return subtags.some((part) => ["hans", "cn", "sg"].includes(part)) ? "zh-Hans" : "zh-Hant";
+  }
+  if (["zh", "cmn", "wuu", "nan"].includes(language)) {
     return subtags.some((part) => ["hant", "tw", "hk", "mo"].includes(part))
       ? "zh-Hant"
       : "zh-Hans";
@@ -22,23 +25,51 @@ function normalizeLocale(tag: string): Locale | undefined {
   return locales.find((locale) => locale === language);
 }
 
+const relatedLanguages: [Locale, string[]][] = [
+  ["es", ["ca", "gl", "eu", "ast", "an"]],
+  ["de", ["gsw", "lb", "bar", "nds", "ksh"]],
+  ["fr", ["oc", "br", "co", "wa", "ht"]],
+  ["tr", ["az", "tk", "crh", "gag"]],
+  ["th", ["lo"]],
+  ["ja", ["ryu"]],
+];
+
+function fallbackLocale(tag: string): Locale | undefined {
+  const [language] = tag.split("-", 1);
+  return relatedLanguages.find(([, languages]) => languages.includes(language))?.[0];
+}
+
 export function requestLocale(url: URL, acceptLanguage = ""): Locale {
   const explicit = normalizeLocale(url.searchParams.get("lang") ?? "");
   if (explicit) return explicit;
+
   const preferred = acceptLanguage
     .split(",")
     .map((entry, index) => {
       const [tag, ...params] = entry.trim().toLowerCase().split(";");
       const q = params.find((p) => p.trim().startsWith("q="));
       return {
-        locale: normalizeLocale(tag),
+        tag: tag.trim(),
         weight: q ? Number(q.trim().slice(2)) : 1,
         index,
       };
     })
-    .filter((v) => Number.isFinite(v.weight) && v.weight > 0 && v.weight <= 1)
+    .filter(
+      ({ tag, weight }) =>
+        tag !== "" && tag !== "*" && Number.isFinite(weight) && weight > 0 && weight <= 1,
+    )
     .sort((a, b) => b.weight - a.weight || a.index - b.index);
-  return preferred.find((v) => v.locale)?.locale ?? "ja";
+
+  // 優先度が低くても、直接対応する言語をすべて確認してから近縁言語を探す。
+  for (const { tag } of preferred) {
+    const locale = normalizeLocale(tag);
+    if (locale) return locale;
+  }
+  for (const { tag } of preferred) {
+    const locale = fallbackLocale(tag);
+    if (locale) return locale;
+  }
+  return preferred.length > 0 ? "en" : "ja";
 }
 
 type Page = {
